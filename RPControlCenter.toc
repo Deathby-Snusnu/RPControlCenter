@@ -2,8 +2,8 @@
 ## Title: RP Control Center
 ## Notes: Zentrale Ingame-Konfiguration der RP-AddOns
 ## Author: Hannes
-## Version: 0.3.0
+## Version: 0.3.2
 ## SavedVariablesPerCharacter: RPControlCenter_CharacterDB
-## OptionalDeps: RPChatMod, HexerRP, PaladinRP, JaegerRP, DruidenRP, MagierRP, KriegerRP, PriesterRP
+## OptionalDeps: RPChatMod, HexerRP, PaladinRP, JaegerRP, DruidenRP, MagierRP, KriegerRP, PriesterRP, SchurkenRP, SchamanenRP
 
 RPControlCenter.lua

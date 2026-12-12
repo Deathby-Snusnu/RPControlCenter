@@ -1,6 +1,13 @@
 # Changelog
 
-## Aktueller Quellstand: 0.3.0 (unveröffentlicht)
+## Aktueller Quellstand: 0.3.2 (unveröffentlicht)
+
+- SchurkenRP und SchamanenRP als optionale Abhängigkeiten und in der Auswahl integriert. Gemeinsame allgemeine, Ambient-, Rassen- und MusicRP-Einstellungen.
+- Auswahl aus einer gemeinsamen AddOn-Liste; MusicRP anhand der vorhandenen kompatiblen Einstellungen statt einer mehrfachen Klassenliste.
+- Ambient-Vormerkung beim Stummschalten zurücksetzen; ungültigen GROUP-Kanal für die neuen Klassen ausblenden und gegen alte Callbacks absichern.
+- Versionsangabe in TOC, Titel und Quellkopf synchronisiert (vorher uneinheitlich 0.3.0/0.3.1). Vertrags- und Lua-Mocktests ergänzt. Keine Änderungen an Klassen-AddOns oder automatischem Chatversand; Client-Test offen.
+
+## Historischer Quellstand: 0.3.0 (unveröffentlicht)
 
 - PriesterRP zur AddOn-Auswahl, optionalen TOC-Abhängigkeit und Klassen-/Ambient-Steuerung aufgenommen. Reset der vorgemerkten Ambient-Timer bei deaktivierter Ausgabe. Integration zunächst über RPAddOns; Ingame-Test ausstehend.
 
