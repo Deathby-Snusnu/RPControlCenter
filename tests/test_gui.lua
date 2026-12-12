@@ -1,0 +1,107 @@
+-- SPDX-License-Identifier: MPL-2.0
+local env = setmetatable({}, {__index=_G})
+env._G=env
+env.UIParent={}
+env.SlashCmdList={}
+env.print=function() end
+local dropdowns, buttons, checks = {}, {}, {}
+local function widget()
+    local w={scripts={},shown=true,enabled=true}
+    function w:SetPoint(...) self.point={...} end
+    function w:GetPoint() return unpack(self.point or {}) end
+    function w:ClearAllPoints() self.point=nil end
+    function w:SetScript(name,fn) self.scripts[name]=fn end
+    function w:Show() local old=self.shown; self.shown=true; if not old and self.scripts.OnShow then self.scripts.OnShow(self) end end
+    function w:Hide() self.shown=false end
+    function w:IsShown() return self.shown end
+    function w:SetText(v) self.text=v end
+    function w:SetChecked(v) self.checked=v end
+    function w:GetChecked() return self.checked end
+    function w:SetEnabled(v) self.enabled=v end
+    function w:CreateFontString() return widget() end
+    for _,k in ipairs({"SetSize","SetWidth","SetJustifyH","SetMovable","EnableMouse","RegisterForDrag","StartMoving","StopMovingOrSizing","SetClampedToScreen","RegisterEvent"}) do w[k]=function() end end
+    return w
+end
+env.CreateFrame=function(kind,_,parent,template)
+    local w=widget()
+    if template=="BasicFrameTemplateWithInset" then w.TitleText=widget() end
+    if template=="UIDropDownMenuTemplate" then dropdowns[#dropdowns+1]=w end
+    if kind=="Button" then buttons[#buttons+1]=w end
+    if kind=="CheckButton" then checks[#checks+1]=w end
+    return w
+end
+local activeMenu
+env.UIDropDownMenu_SetWidth=function() end
+env.UIDropDownMenu_Initialize=function(w,fn) w.init=fn end
+env.UIDropDownMenu_CreateInfo=function() return {} end
+env.UIDropDownMenu_AddButton=function(item) activeMenu[item.value]=item.func end
+env.UIDropDownMenu_SetSelectedValue=function(w,v) w.value=v end
+env.UIDropDownMenu_SetText=function(w,v) w.text=v end
+local function menu(i)
+    activeMenu={}
+    dropdowns[i].init(dropdowns[i],1)
+    return activeMenu
+end
+local function pick(i,v) assert(menu(i)[v],"missing option "..v)() end
+local function click(label)
+    for _,b in ipairs(buttons) do
+        if b.text==label and b.shown and b.enabled then b.scripts.OnClick(b); return end
+    end
+    error("missing visible button "..label)
+end
+local function toggle(i,value)
+    local w=checks[i]; assert(w.shown and w.enabled)
+    w.checked=value; w.scripts.OnClick(w)
+end
+local function classAddon()
+    local a={ready=true,defaults={textChance=30},db={textChance=30,outputLanguage="deDE",chatChannel="SAY",racialTextChance=40,ambientEnabled=true,ambientInCombat=false,ambientChance=70,ambientMinInterval=180,ambientMaxInterval=420,musicEnabled=false,musicChance=15},resets=0,ambientTests=0}
+    a.ResetAmbientTimer=function() a.resets=a.resets+1 end
+    a.TryAmbient=function() a.ambientTests=a.ambientTests+1; return true end
+    return a
+end
+local rogue,shaman=classAddon(),classAddon()
+env.SchurkenRP=rogue; env.SchamanenRP=shaman
+local f=assert(loadfile("RPControlCenter.lua"));setfenv(f,env);f("RPControlCenter")
+env.SlashCmdList.RPCONTROLCENTER("")
+local all=menu(1)
+local count=0; for _ in pairs(all) do count=count+1 end
+assert(count==10 and all.SchurkenRP and all.SchamanenRP)
+pick(1,"SchurkenRP")
+pick(2,"enUS")
+assert(rogue.db.outputLanguage=="enUS" and shaman.db.outputLanguage=="deDE")
+assert(not menu(3).GROUP)
+pick(3,"PARTY");assert(rogue.db.chatChannel=="PARTY")
+toggle(1,false);assert(rogue.db.textChance==0 and rogue.resets==1)
+toggle(1,true);assert(rogue.db.textChance==30)
+click("Klasse")
+assert(checks[7].shown and checks[7].enabled)
+toggle(7,true);click("+ 5 %")
+assert(rogue.db.musicEnabled and rogue.db.musicChance==20 and not shaman.db.musicEnabled)
+click("+ 10 %");assert(rogue.db.racialTextChance==50)
+click("Ambient")
+toggle(5,false);assert(not rogue.db.ambientEnabled and rogue.resets==2)
+toggle(5,true);toggle(6,true)
+click("Min +30");assert(rogue.db.ambientMinInterval==210 and rogue.db.ambientInCombat)
+click("Test Ambient");assert(rogue.ambientTests==1 and shaman.ambientTests==0)
+pick(1,"SchamanenRP");click("Allgemein")
+assert(not menu(3).GROUP);pick(3,"YELL");pick(2,"frFR")
+toggle(1,false);toggle(1,true)
+assert(shaman.db.textChance==30 and shaman.resets==1)
+click("Klasse");toggle(7,true);click("- 5 %")
+assert(shaman.db.musicChance==10 and rogue.db.musicChance==20)
+assert(shaman.db.chatChannel=="YELL" and rogue.db.chatChannel=="PARTY")
+shaman.db.musicChance=nil
+pick(1,"SchamanenRP");assert(not checks[7].shown and not checks[7].enabled)
+env.SchamanenRP=nil
+pick(1,"SchamanenRP");assert(checks[7].shown and not checks[7].enabled)
+pick(1,"RPChatMod");assert(not checks[7].shown)
+assert(menu(3).GROUP)
+for _,name in ipairs({"KriegerRP","PriesterRP","MagierRP","PaladinRP"}) do
+    local old=classAddon(); env[name]=old
+    pick(1,name);click("Allgemein");toggle(1,false)
+    if name=="KriegerRP" or name=="PriesterRP" then assert(old.resets==1) end
+    toggle(1,true);assert(old.db.textChance==30)
+    click("Klasse");toggle(7,true);click("+ 5 %")
+    assert(old.db.musicEnabled and old.db.musicChance==20)
+end
+print("RPControlCenter GUI mock tests passed")

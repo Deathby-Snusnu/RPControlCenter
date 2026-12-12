@@ -1,8 +1,19 @@
 -- SPDX-License-Identifier: MPL-2.0
--- RP Control Center 0.3.1. Separate GUI; no modifications to other addons.
+-- RP Control Center 0.3.2. Separate GUI; no modifications to other addons.
 local addonName = ...
-local names = {"RPChatMod", "HexerRP", "PaladinRP", "JaegerRP", "DruidenRP", "MagierRP", "KriegerRP", "PriesterRP"}
+local names = {"RPChatMod", "HexerRP", "PaladinRP", "JaegerRP", "DruidenRP", "MagierRP", "KriegerRP", "PriesterRP", "SchurkenRP", "SchamanenRP"}
+local resetOnMute = {KriegerRP=true, PriesterRP=true, SchurkenRP=true, SchamanenRP=true}
+local noGroupAlias = {SchurkenRP=true, SchamanenRP=true}
 local selected = "RPChatMod"
+local function current()
+    local addon = _G[selected]
+    if type(addon) == "table" and addon.ready and type(addon.db) == "table" then return addon end
+    return nil
+end
+local function hasMusic(addon)
+    return selected ~= "RPChatMod" and addon ~= nil
+        and type(addon.db.musicEnabled) == "boolean" and type(addon.db.musicChance) == "number"
+end
 local main, controls = nil, {}
 local activeTab = "general"
 local buildingTab = nil
@@ -30,7 +41,8 @@ local function showTab(which)
     end
     if controls.musicWidgets then
         for _, widget in ipairs(controls.musicWidgets) do
-            if which ~= "class" or not (selected == "HexerRP" or selected == "JaegerRP" or selected == "PaladinRP" or selected == "MagierRP" or selected == "KriegerRP" or selected == "PriesterRP" or selected == "DruidenRP") then widget:Hide() end
+            local a = current()
+            if which ~= "class" or selected == "RPChatMod" or (a and not hasMusic(a)) then widget:Hide() end
         end
     end
     if controls.raceLabel then
@@ -54,11 +66,6 @@ end
 local function info(message)
     print("|cff88ccffRP Control Center:|r " .. message)
 end
-local function current()
-    local addon = _G[selected]
-    if type(addon) == "table" and addon.ready and type(addon.db) == "table" then return addon end
-    return nil
-end
 local function makeText(parent, text, x,y, width)
     local label = parent:CreateFontString(nil,"OVERLAY","GameFontNormal")
     label:SetPoint("TOPLEFT",parent,"TOPLEFT",x,y)
@@ -76,28 +83,30 @@ end
 local function setSetting(key, value)
     local addon=current()
     if not addon then return end
+    if key == "chatChannel" and value == "GROUP" and noGroupAlias[selected] then return end
     if key == "outputLanguage" and type(addon.SetOutputLanguage) == "function" then
         local ok, why=addon.SetOutputLanguage(value)
         if not ok then info("Sprache nicht verfuegbar: "..tostring(why));return end
     elseif type(addon.SetSetting)=="function" then addon.SetSetting(key,value)
     else addon.db[key]=value end
-    if ((selected == "KriegerRP" and key == "textChance" and tonumber(value) == 0) or
-        (selected == "PriesterRP" and key == "textChance" and tonumber(value) == 0)) and
+    if resetOnMute[selected] and key == "textChance" and tonumber(value) == 0 and
         type(addon.ResetAmbientTimer) == "function" then
         addon.ResetAmbientTimer()
     end
     if db().debug then info(selected .. "." .. key .. " = " .. tostring(value)) end
 end
-local function dropdown(parent,x,y,width,options,onPick)
+local function dropdown(parent,x,y,width,options,onPick,available)
     local d=CreateFrame("Frame",nil,parent,"UIDropDownMenuTemplate")
     d:SetPoint("TOPLEFT",parent,"TOPLEFT",x-16,y+5)
     UIDropDownMenu_SetWidth(d,width or 165)
     UIDropDownMenu_Initialize(d,function(self,level)
         for _,opt in ipairs(options) do
-            local item=UIDropDownMenu_CreateInfo()
-            item.text=opt[2];item.value=opt[1]
-            item.func=function() onPick(opt[1]);UIDropDownMenu_SetSelectedValue(d,opt[1]) end
-            UIDropDownMenu_AddButton(item,level)
+            if not available or available(opt[1]) then
+                local item=UIDropDownMenu_CreateInfo()
+                item.text=opt[2];item.value=opt[1]
+                item.func=function() UIDropDownMenu_SetSelectedValue(d,opt[1]);onPick(opt[1]) end
+                UIDropDownMenu_AddButton(item,level)
+            end
         end
     end)
     trackRegion(d)
@@ -119,15 +128,14 @@ local function create()
     main:SetSize(650,465);main:SetPoint("CENTER")
     main:SetMovable(true);main:EnableMouse(true)
     main:RegisterForDrag("LeftButton");main:SetScript("OnDragStart",main.StartMoving);main:SetScript("OnDragStop",main.StopMovingOrSizing)
-    main.TitleText:SetText("RP Control Center 0.3.0")
+    main.TitleText:SetText("RP Control Center 0.3.2")
     main:SetClampedToScreen(true)
     main:Hide()
     main:SetScript("OnShow",function() if refresh then refresh() end end)
     makeText(main,"AddOn",20,-45)
-    controls.selectAddon=dropdown(main,120,-44,200,{
-        {"RPChatMod","RPChatMod"},{"HexerRP","HexerRP"},{"PaladinRP","PaladinRP"},
-        {"JaegerRP","JaegerRP"},{"DruidenRP","DruidenRP"},{"MagierRP","MagierRP"},{"KriegerRP","KriegerRP"},{"PriesterRP","PriesterRP"}
-    },function(v) selected=v;refresh() end)
+    local addonOptions = {}
+    for _, name in ipairs(names) do addonOptions[#addonOptions+1] = {name,name} end
+    controls.selectAddon=dropdown(main,120,-44,200,addonOptions,function(v) selected=v;refresh() end)
     controls.status=makeText(main,"",20,-88,560)
     buildingTab = "general"
     controls.output=checkbox(main,"RP-Textausgabe aktiv",20,-123,function(enabled)
@@ -159,7 +167,8 @@ local function create()
     controls.channel,controls.channelFrame=dropdown(main,170,-246,155,{
         {"SAY","Sagen"},{"YELL","Schreien"},{"PARTY","Gruppe"},
         {"RAID","Schlachtzug"},{"INSTANCE_CHAT","Instanz"},{"AUTO","Automatisch"},{"GROUP","Gruppenkanal"}
-    },function(v)setSetting("chatChannel",v);refresh() end)
+    },function(v)setSetting("chatChannel",v);refresh() end,
+        function(v) return v ~= "GROUP" or not noGroupAlias[selected] end)
     buildingTab = "class"
     controls.raceLabel=makeText(main,"Volkssprache (nur RPChatMod)",20,-290,235)
     controls.race,controls.raceFrame=dropdown(main,275,-286,165,{{"auto","Automatisch"},{"on","Erzwingen"},{"off","Aus"}},function(v)setSetting("racialLanguageMode",v);refresh() end)
@@ -174,7 +183,7 @@ local function create()
         db().debug=v;refresh()
     end)
     buildingTab = "ambient"
-    controls.ambientLabel=makeText(main,"Ambient-System (Hexer/Jäger/Paladin/Druide/Magier/Krieger/Priester)",20,-431,520)
+    controls.ambientLabel=makeText(main,"Ambient-System (unterstützte Klassen-AddOns)",20,-431,520)
     controls.ambient=checkbox(main,"Ambient aktiviert",20,-458,function(value)
         local a=current(); if not a or type(a.db.ambientEnabled) ~= "boolean" then return end
         setSetting("ambientEnabled",value)
@@ -239,18 +248,18 @@ local function create()
     -- MusicRP appears for addons with compatible per-character settings.
     controls.musicEnabled,controls.musicEnabledLabel=checkbox(main,"MusicRP (Klassen mit MusicRP)",20,-750,function(value)
         local a=current()
-        if not a or (selected~="HexerRP" and selected~="JaegerRP" and selected~="PaladinRP" and selected~="MagierRP" and selected~="KriegerRP" and selected~="PriesterRP" and selected~="DruidenRP") or type(a.db.musicEnabled)~="boolean" then return end
+        if not hasMusic(a) then return end
         setSetting("musicEnabled",value);refresh()
     end)
     controls.musicChanceLabel=makeText(main,"MusicRP-Chance: --",20,-790,210)
     controls.musicMinus=button(main,"- 5 %",260,-785,90,function()
         local a=current()
-        if not a or (selected~="HexerRP" and selected~="JaegerRP" and selected~="PaladinRP" and selected~="MagierRP" and selected~="KriegerRP" and selected~="PriesterRP" and selected~="DruidenRP") or type(a.db.musicChance)~="number" then return end
+        if not hasMusic(a) then return end
         setSetting("musicChance",math.max(0,a.db.musicChance-5));refresh()
     end)
     controls.musicPlus=button(main,"+ 5 %",365,-785,90,function()
         local a=current()
-        if not a or (selected~="HexerRP" and selected~="JaegerRP" and selected~="PaladinRP" and selected~="MagierRP" and selected~="KriegerRP" and selected~="PriesterRP" and selected~="DruidenRP") or type(a.db.musicChance)~="number" then return end
+        if not hasMusic(a) then return end
         setSetting("musicChance",math.min(100,a.db.musicChance+5));refresh()
     end)
     controls.musicHint=makeText(main,"Eigene Songmotive, keine Original-Lyrics",20,-825,460)
@@ -305,8 +314,7 @@ refresh=function()
     controls.mageRaceValue:SetText(mage and (tostring(d.racialTextChance).." %") or "--")
     controls.mageRaceMinus:SetEnabled(mage)
     controls.mageRacePlus:SetEnabled(mage)
-    local musicAvailable=present and (selected=="HexerRP" or selected=="JaegerRP" or selected=="PaladinRP" or selected=="MagierRP" or selected=="KriegerRP" or selected=="PriesterRP" or selected=="DruidenRP")
-        and type(d.musicEnabled)=="boolean" and type(d.musicChance)=="number"
+    local musicAvailable=hasMusic(a)
     controls.musicEnabled:SetChecked(musicAvailable and d.musicEnabled)
     controls.musicEnabled:SetEnabled(musicAvailable)
     controls.musicChanceLabel:SetText(musicAvailable and

@@ -5,7 +5,8 @@ SOURCE = (Path(__file__).parent / "RPControlCenter.lua").read_text(encoding="utf
 
 class MageControlTests(unittest.TestCase):
     def test_mage_is_selectable(self):
-        self.assertIn('{"MagierRP","MagierRP"}', SOURCE)
+        self.assertIn('"MagierRP"', SOURCE.split('local names = {',1)[1].split('}',1)[0])
+        self.assertIn('ipairs(names)', SOURCE)
         self.assertIn('local addon = _G[selected]', SOURCE)
 
     def test_racial_chance_bound_to_selected_addon(self):
