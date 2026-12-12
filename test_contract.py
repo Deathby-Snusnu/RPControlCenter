@@ -23,10 +23,7 @@ class Contract(unittest.TestCase):
   self.assertIn('math.min(100,a.db.musicChance+5)',source)
  def test_all_class_addons(self):
   toc=(root/'RPControlCenter.toc').read_text(encoding='utf-8')
-  deps=re.search(r'^## OptionalDeps:\s*(.+) def test_no_crossaddon_changes(self):
-  for addon in ('RPChatMod','HexerRP','PaladinRP','JaegerRP','DruidenRP'):self.assertIn(addon,source)
-if __name__=='__main__': unittest.main()
-,toc,re.MULTILINE).group(1).split(', ')
+  deps=re.search(r'^## OptionalDeps:\s*(.+)$',toc,re.MULTILINE).group(1).split(', ')
   names=re.search(r'local names = \{([^\n]+)\}',source).group(1)
   expected={'RPChatMod','HexerRP','PaladinRP','JaegerRP','DruidenRP','MagierRP','KriegerRP','PriesterRP','SchurkenRP','SchamanenRP'}
   self.assertEqual(set(deps),expected)

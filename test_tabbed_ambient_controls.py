@@ -22,7 +22,8 @@ class ControlCenterTabs(unittest.TestCase):
         self.assertIn('local upper = math.max(30, math.min(7200, math.floor(a.db.ambientMaxInterval)))', SOURCE)
 
     def test_paladin_is_untouched(self):
-        self.assertIn('{"PaladinRP","PaladinRP"}', SOURCE)
+        self.assertIn('"PaladinRP"', SOURCE.split('local names = {',1)[1].split('}',1)[0])
+        self.assertIn('ipairs(names)', SOURCE)
         self.assertIn('type(a.db.ambientEnabled)', SOURCE)
 
 if __name__ == "__main__":
