@@ -5,6 +5,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m unittest -v test_contract.py
+      - run: python3 -m unittest discover -s . -p 'test_*.py' -v && python3 -m unittest discover -s tests -p 'test_*.py' -v
       - run: sudo apt-get update && sudo apt-get install -y lua5.1
       - run: luac5.1 -p RPControlCenter.lua && lua5.1 tests/test_gui.lua

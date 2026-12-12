@@ -96,4 +96,12 @@ env.SchamanenRP=nil
 pick(1,"SchamanenRP");assert(checks[7].shown and not checks[7].enabled)
 pick(1,"RPChatMod");assert(not checks[7].shown)
 assert(menu(3).GROUP)
+for _,name in ipairs({"KriegerRP","PriesterRP","MagierRP","PaladinRP"}) do
+    local old=classAddon(); env[name]=old
+    pick(1,name);click("Allgemein");toggle(1,false)
+    if name=="KriegerRP" or name=="PriesterRP" then assert(old.resets==1) end
+    toggle(1,true);assert(old.db.textChance==30)
+    click("Klasse");toggle(7,true);click("+ 5 %")
+    assert(old.db.musicEnabled and old.db.musicChance==20)
+end
 print("RPControlCenter GUI mock tests passed")
