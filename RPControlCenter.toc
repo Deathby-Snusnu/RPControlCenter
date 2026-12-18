@@ -1,9 +1,10 @@
 ## Interface: 16001
-## Title: RP Control Center
+## Title: RPControlCenter
 ## Notes: Zentrale Ingame-Konfiguration der RP-AddOns
 ## Author: Hannes
-## Version: 0.3.2
+## Version: 0.3.3
 ## SavedVariablesPerCharacter: RPControlCenter_CharacterDB
 ## OptionalDeps: RPChatMod, HexerRP, PaladinRP, JaegerRP, DruidenRP, MagierRP, KriegerRP, PriesterRP, SchurkenRP, SchamanenRP
 
+core\Console.lua
 RPControlCenter.lua
