@@ -4,11 +4,13 @@ env._G=env
 env.UIParent={}
 env.SlashCmdList={}
 env.print=function() end
+env.C_AddOns={GetAddOnMetadata=function(name,key) assert(name=="RPControlCenter" and key=="Version"); return "9.8.7" end}
+local window
 local dropdowns, buttons, checks = {}, {}, {}
 local function widget()
     local w={scripts={},shown=true,enabled=true}
     function w:SetPoint(...) self.point={...} end
-    function w:GetPoint() return unpack(self.point or {}) end
+    function w:GetPoint() return (unpack or table.unpack)(self.point or {}) end
     function w:ClearAllPoints() self.point=nil end
     function w:SetScript(name,fn) self.scripts[name]=fn end
     function w:Show() local old=self.shown; self.shown=true; if not old and self.scripts.OnShow then self.scripts.OnShow(self) end end
@@ -24,7 +26,7 @@ local function widget()
 end
 env.CreateFrame=function(kind,_,parent,template)
     local w=widget()
-    if template=="BasicFrameTemplateWithInset" then w.TitleText=widget() end
+    if template=="BasicFrameTemplateWithInset" then w.TitleText=widget(); window=w end
     if template=="UIDropDownMenuTemplate" then dropdowns[#dropdowns+1]=w end
     if kind=="Button" then buttons[#buttons+1]=w end
     if kind=="CheckButton" then checks[#checks+1]=w end
@@ -61,8 +63,15 @@ local function classAddon()
 end
 local rogue,shaman=classAddon(),classAddon()
 env.SchurkenRP=rogue; env.SchamanenRP=shaman
-local f=assert(loadfile("RPControlCenter.lua"));setfenv(f,env);f("RPControlCenter")
+local namespace = {}
+for _, path in ipairs({"core/Console.lua", "RPControlCenter.lua"}) do
+    local f
+    if setfenv then f=assert(loadfile(path)); setfenv(f,env)
+    else f=assert(loadfile(path,"t",env)) end
+    f("RPControlCenter",namespace)
+end
 env.SlashCmdList.RPCONTROLCENTER("")
+assert(window.TitleText.text=="RPControlCenter 9.8.7")
 local all=menu(1)
 local count=0; for _ in pairs(all) do count=count+1 end
 assert(count==10 and all.SchurkenRP and all.SchamanenRP)

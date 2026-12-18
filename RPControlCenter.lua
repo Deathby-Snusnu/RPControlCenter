@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: MPL-2.0
--- RP Control Center 0.3.2. Separate GUI; no modifications to other addons.
-local addonName = ...
+-- RPControlCenter. Separate GUI; no modifications to other addons.
+local addonName, addon = ...
 local names = {"RPChatMod", "HexerRP", "PaladinRP", "JaegerRP", "DruidenRP", "MagierRP", "KriegerRP", "PriesterRP", "SchurkenRP", "SchamanenRP"}
 local resetOnMute = {KriegerRP=true, PriesterRP=true, SchurkenRP=true, SchamanenRP=true}
 local noGroupAlias = {SchurkenRP=true, SchamanenRP=true}
@@ -64,7 +64,7 @@ local function db()
     return data
 end
 local function info(message)
-    print("|cff88ccffRP Control Center:|r " .. message)
+    addon.Console.Notify(message)
 end
 local function makeText(parent, text, x,y, width)
     local label = parent:CreateFontString(nil,"OVERLAY","GameFontNormal")
@@ -128,7 +128,7 @@ local function create()
     main:SetSize(650,465);main:SetPoint("CENTER")
     main:SetMovable(true);main:EnableMouse(true)
     main:RegisterForDrag("LeftButton");main:SetScript("OnDragStart",main.StartMoving);main:SetScript("OnDragStop",main.StopMovingOrSizing)
-    main.TitleText:SetText("RP Control Center 0.3.2")
+    main.TitleText:SetText("RPControlCenter " .. addon.Console.Version())
     main:SetClampedToScreen(true)
     main:Hide()
     main:SetScript("OnShow",function() if refresh then refresh() end end)
@@ -336,4 +336,4 @@ SlashCmdList["RPCONTROLCENTER"]=function(message)
 end
 local events=CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
-events:SetScript("OnEvent",function() db();info("geladen: /rpconfig") end)
+events:SetScript("OnEvent",function() db();addon.Console.Login() end)

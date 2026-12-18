@@ -1,4 +1,9 @@
-# RP Control Center 0.3.2
+# RPControlCenter 0.3.3
+
+## Aktueller Quellstand: 0.3.3 (unveröffentlicht)
+
+Einheitliche lokale Lade- und Statuspräfixe (RPAddOns #30), TOC-Version auch im Fenstertitel. Eine Login-Zeile mit /rpconfig; kein neuer Hilfebefehl. Clientsprachabhängige Login-Texte in DE/EN/FR, bestehende GUI-Texte unverändert. Keine Änderung der Einstellungen oder RP-Ausgabe. Live-Client-Abnahme offen.
+
 
 Zentrales Ingame-Fenster für RPChatMod, HexerRP, PaladinRP, JaegerRP, DruidenRP, MagierRP, KriegerRP, PriesterRP, SchurkenRP und SchamanenRP (sobald installiert).
 

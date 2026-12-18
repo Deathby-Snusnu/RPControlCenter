@@ -15,7 +15,9 @@ class Contract(unittest.TestCase):
   toc=(root/'RPControlCenter.toc').read_text(encoding='utf-8')
   version=re.search(r'^## Version:\s*(\S+)',toc,re.MULTILINE)
   self.assertIsNotNone(version)
-  self.assertIn(f'main.TitleText:SetText("RP Control Center {version.group(1)}")',source)
+  self.assertIn('main.TitleText:SetText("RPControlCenter " .. addon.Console.Version())',source)
+  console=(root/'core/Console.lua').read_text(encoding='utf-8')
+  self.assertIn('metadata(modern) or metadata(GetAddOnMetadata)',console)
  def test_musicrp_capability_controls(self):
   for token in ('controls.musicEnabled','controls.musicChanceLabel','musicEnabled','musicChance','local function hasMusic(addon)','musicWidgets','local musicAvailable=hasMusic(a)'):
    self.assertIn(token,source)
