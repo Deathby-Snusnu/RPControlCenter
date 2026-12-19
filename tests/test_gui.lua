@@ -76,6 +76,16 @@ local all=menu(1)
 local count=0; for _ in pairs(all) do count=count+1 end
 assert(count==10 and all.SchurkenRP and all.SchamanenRP)
 pick(1,"SchurkenRP")
+assert(checks[8].shown and not checks[8].enabled)
+local core=classAddon(); core.db.quietLogin=false
+core.SetQuietLogin=function(value)core.db.quietLogin=value;return true end
+env.RPChatMod=core
+pick(1,"SchurkenRP")
+assert(checks[8].shown and checks[8].enabled)
+toggle(8,true);assert(core.db.quietLogin == true and rogue.db.quietLogin == nil)
+toggle(8,false);assert(core.db.quietLogin == false)
+env.RPChatMod=nil
+pick(1,"SchurkenRP");assert(not checks[8].enabled)
 pick(2,"enUS")
 assert(rogue.db.outputLanguage=="enUS" and shaman.db.outputLanguage=="deDE")
 assert(not menu(3).GROUP)
@@ -112,5 +122,28 @@ for _,name in ipairs({"KriegerRP","PriesterRP","MagierRP","PaladinRP"}) do
     toggle(1,true);assert(old.db.textChance==30)
     click("Klasse");toggle(7,true);click("+ 5 %")
     assert(old.db.musicEnabled and old.db.musicChance==20)
+end
+-- Client UI language must not change the independent RP output locale.
+for _, locale in ipairs({
+    {"enUS", "General", "Class", "Help", "Say"},
+    {"enGB", "General", "Class", "Help", "Say"},
+    {"frFR", "Général", "Classe", "Aide", "Dire"},
+}) do
+    env.GetLocale=function() return locale[1] end
+    dropdowns, buttons, checks = {}, {}, {}
+    local fresh={}
+    for _, path in ipairs({"core/Console.lua", "RPControlCenter.lua"}) do
+        local f
+        if setfenv then f=assert(loadfile(path)); setfenv(f,env)
+        else f=assert(loadfile(path,"t",env)) end
+        f("RPControlCenter",fresh)
+    end
+    env.SlashCmdList.RPCONTROLCENTER("")
+    assert(dropdowns[3].text==locale[5])
+    click(locale[3]); assert(not checks[8].shown)
+    click(locale[2]); assert(checks[8].shown)
+    click(locale[4])
+    pick(1,"SchurkenRP")
+    assert(rogue.db.outputLanguage=="enUS")
 end
 print("RPControlCenter GUI mock tests passed")

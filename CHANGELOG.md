@@ -1,4 +1,8 @@
-## Aktueller Quellstand: 0.3.3 (unveröffentlicht)
+## Aktueller Quellstand: 0.3.4 (unveröffentlicht)
+
+Quiet Login: optionaler, charakterbezogener Modus über RPChatMod; nur Login-Zeilen fremder Klassen werden unterdrückt. Ohne kompatibles RPChatMod, bei unbekannter Klasse oder deaktivierter Einstellung bleibt die Meldung sichtbar. Warnungen und Fehler bleiben immer sichtbar. Zentraler Schalter auf Allgemein, nur bei kompatiblem RPChatMod verfügbar; Oberfläche DE/EN/FR nach Client-Sprache. Keine Änderungen an RP-Texten, Chatversand oder Makros. Live-Abnahme offen.
+
+## Historischer Quellstand: 0.3.3 (unveröffentlicht)
 
 Einheitliche lokale Lade- und Statuspräfixe (RPAddOns #30), TOC-Version auch im Fenstertitel. Eine Login-Zeile mit /rpconfig; kein neuer Hilfebefehl. Clientsprachabhängige Login-Texte in DE/EN/FR, bestehende GUI-Texte unverändert. Keine Änderung der Einstellungen oder RP-Ausgabe. Live-Client-Abnahme offen.
 

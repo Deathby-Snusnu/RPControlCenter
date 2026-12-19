@@ -20,7 +20,7 @@ for n, p in pairs(profiles) do
     end
 end
 assert(name, "Run from the AddOn directory")
-local function load(locale, class, modern, legacy)
+local function load(locale, class, modern, legacy, selectedName)
     local messages = {}
     local env = setmetatable({
         print=function(s) messages[#messages+1]=s end,
@@ -36,15 +36,15 @@ local function load(locale, class, modern, legacy)
     local f
     if setfenv then f=assert(loadfile("core/Console.lua")); setfenv(f,env)
     else f=assert(loadfile("core/Console.lua","t",env)) end
-    f(name,addon)
+    f(selectedName or name,addon)
     return addon.Console,messages,addon,env
 end
 local function modern(n,key)
-    assert(n==name and key=="Version")
+    assert(profiles[n] and key=="Version")
     return "9.8.7"
 end
 local function legacy(n,key)
-    assert(n==name and key=="Version")
+    assert(profiles[n] and key=="Version")
     return "1.2.3"
 end
 local function broken() error("metadata unavailable") end
@@ -98,6 +98,37 @@ if profile[3] then
         addon.CommandHelp(profile[1]:match("^%S+"))
         for _, line in ipairs(messages) do
             assert(line:find("|cff"..profile[2]..name..":|r ",1,true)==1,line)
+        end
+    end
+end
+-- Quiet login is opt-in, safe without the core or with an old core,
+-- and does not suppress active/unknown classes, utilities or diagnostics.
+for _, target in ipairs({{name,profile}, {"MagierRP",profiles.MagierRP}}) do
+    local selectedName, selectedProfile = target[1], target[2]
+    for _, locale in ipairs({"deDE","enUS","frFR"}) do
+        for _, scenario in ipairs({
+            {core=false, saved=true}, {core=true, saved=false},
+            {core=true, saved="true"}, {core=true, saved=true, old=true},
+            {core=true, saved=true, quiet=true},
+        }) do
+            for _, class in ipairs({"OTHER", selectedProfile[3] or "MAGE", false}) do
+                local c, notes, _, env = load(locale,class or nil,modern,legacy,selectedName)
+                if scenario.core then
+                    env.RPChatMod = {defaults=scenario.old and {} or {quietLogin=false}}
+                end
+                env.RPChatMod_CharacterDB = {quietLogin=scenario.saved}
+                c.Login(); c.Login()
+                local hidden = scenario.quiet and selectedProfile[3] and class == "OTHER"
+                assert(#notes == (hidden and 0 or 1), "Incorrect quiet login visibility")
+                if not hidden then
+                    assert(notes[1]:find("|cff"..selectedProfile[2]..selectedName.."|r 9.8.7",1,true))
+                end
+                c.Notify("Warning", "warning"); c.Notify("Error", "error")
+                assert(#notes == (hidden and 2 or 3))
+                assert(notes[#notes-1]:find("FFD166Warning",1,true))
+                assert(notes[#notes]:find("FF6060Error",1,true))
+                assert(env.RPChatMod_CharacterDB.quietLogin == scenario.saved)
+            end
         end
     end
 end
