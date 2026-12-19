@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MPL-2.0
 -- RPControlCenter. Separate GUI; no modifications to other addons.
 local addonName, addon = ...
+local L = addon.Console.L
 local names = {"RPChatMod", "HexerRP", "PaladinRP", "JaegerRP", "DruidenRP", "MagierRP", "KriegerRP", "PriesterRP", "SchurkenRP", "SchamanenRP"}
 local resetOnMute = {KriegerRP=true, PriesterRP=true, SchurkenRP=true, SchamanenRP=true}
 local noGroupAlias = {SchurkenRP=true, SchamanenRP=true}
@@ -9,6 +10,13 @@ local function current()
     local addon = _G[selected]
     if type(addon) == "table" and addon.ready and type(addon.db) == "table" then return addon end
     return nil
+end
+local function quietCore()
+    local core = _G.RPChatMod
+    if type(core) == "table" and core.ready and type(core.db) == "table"
+        and type(core.db.quietLogin) == "boolean" and type(core.SetQuietLogin) == "function" then
+        return core
+    end
 end
 local function hasMusic(addon)
     return selected ~= "RPChatMod" and addon ~= nil
@@ -86,7 +94,7 @@ local function setSetting(key, value)
     if key == "chatChannel" and value == "GROUP" and noGroupAlias[selected] then return end
     if key == "outputLanguage" and type(addon.SetOutputLanguage) == "function" then
         local ok, why=addon.SetOutputLanguage(value)
-        if not ok then info("Sprache nicht verfuegbar: "..tostring(why));return end
+        if not ok then info(L("Sprache nicht verfuegbar: ", "Language unavailable: ", "Langue indisponible : ")..tostring(why));return end
     elseif type(addon.SetSetting)=="function" then addon.SetSetting(key,value)
     else addon.db[key]=value end
     if resetOnMute[selected] and key == "textChance" and tonumber(value) == 0 and
@@ -138,7 +146,7 @@ local function create()
     controls.selectAddon=dropdown(main,120,-44,200,addonOptions,function(v) selected=v;refresh() end)
     controls.status=makeText(main,"",20,-88,560)
     buildingTab = "general"
-    controls.output=checkbox(main,"RP-Textausgabe aktiv",20,-123,function(enabled)
+    controls.output=checkbox(main,L("RP-Textausgabe aktiv", "RP text output enabled", "Sortie de texte RP active"),20,-123,function(enabled)
         local addon=current();if not addon then return end
         local memory=db().previousChance
         if enabled then
@@ -151,7 +159,7 @@ local function create()
         end
         refresh()
     end)
-    makeText(main,"Textwahrscheinlichkeit",20,-169)
+    makeText(main,L("Textwahrscheinlichkeit", "Text probability", "Probabilité du texte"),20,-169)
     controls.chanceValue=makeText(main,"",205,-169,65)
     button(main,"- 10 %",290,-164,82,function()
         local a=current();if not a then return end
@@ -161,39 +169,39 @@ local function create()
         local a=current();if not a then return end
         setSetting("textChance",math.min(100,(tonumber(a.db.textChance) or 0)+10));refresh()
     end)
-    makeText(main,"Textsprache",20,-211)
-    controls.lang=dropdown(main,170,-207,155,{{"deDE","Deutsch"},{"enUS","English"},{"frFR","Francais"}},function(v)setSetting("outputLanguage",v);refresh() end)
-    controls.channelLabel=makeText(main,"Ausgabekanal",20,-250)
+    makeText(main,L("Textsprache", "Text language", "Langue du texte"),20,-211)
+    controls.lang=dropdown(main,170,-207,155,{{"deDE","Deutsch"},{"enUS","English"},{"frFR","Français"}},function(v)setSetting("outputLanguage",v);refresh() end)
+    controls.channelLabel=makeText(main,L("Ausgabekanal", "Output channel", "Canal de sortie"),20,-250)
     controls.channel,controls.channelFrame=dropdown(main,170,-246,155,{
-        {"SAY","Sagen"},{"YELL","Schreien"},{"PARTY","Gruppe"},
-        {"RAID","Schlachtzug"},{"INSTANCE_CHAT","Instanz"},{"AUTO","Automatisch"},{"GROUP","Gruppenkanal"}
+        {"SAY",L("Sagen", "Say", "Dire")},{"YELL",L("Schreien", "Yell", "Crier")},{"PARTY",L("Gruppe", "Party", "Groupe")},
+        {"RAID",L("Schlachtzug", "Raid", "Raid")},{"INSTANCE_CHAT",L("Instanz", "Instance", "Instance")},{"AUTO",L("Automatisch", "Automatic", "Automatique")},{"GROUP",L("Gruppenkanal", "Group channel", "Canal de groupe")}
     },function(v)setSetting("chatChannel",v);refresh() end,
         function(v) return v ~= "GROUP" or not noGroupAlias[selected] end)
     buildingTab = "class"
-    controls.raceLabel=makeText(main,"Volkssprache (nur RPChatMod)",20,-290,235)
-    controls.race,controls.raceFrame=dropdown(main,275,-286,165,{{"auto","Automatisch"},{"on","Erzwingen"},{"off","Aus"}},function(v)setSetting("racialLanguageMode",v);refresh() end)
-    controls.group,controls.groupLabel=checkbox(main,"Gruppensprache verwenden (nur RPChatMod)",20,-326,function(v)
+    controls.raceLabel=makeText(main,L("Volkssprache (nur RPChatMod)", "Racial language (RPChatMod only)", "Langue raciale (RPChatMod uniquement)"),20,-290,235)
+    controls.race,controls.raceFrame=dropdown(main,275,-286,165,{{"auto",L("Automatisch", "Automatic", "Automatique")},{"on",L("Erzwingen", "Force", "Forcer")},{"off",L("Aus", "Off", "Désactivé")}},function(v)setSetting("racialLanguageMode",v);refresh() end)
+    controls.group,controls.groupLabel=checkbox(main,L("Gruppensprache verwenden (nur RPChatMod)", "Use group language (RPChatMod only)", "Langue de groupe (RPChatMod uniquement)"),20,-326,function(v)
         setSetting("groupLanguageMode",v and "on" or "off");refresh()
     end)
-    controls.native,controls.nativeLabel=checkbox(main,"Native WoW-Emotes (nur RPChatMod)",20,-359,function(v)
+    controls.native,controls.nativeLabel=checkbox(main,L("Native WoW-Emotes (nur RPChatMod)", "Native WoW emotes (RPChatMod only)", "Emotes WoW natives (RPChatMod uniquement)"),20,-359,function(v)
         setSetting("nativeEmotes",v);refresh()
     end)
     buildingTab = "general"
-    controls.debug,controls.debugLabel=checkbox(main,"Diagnosemeldungen bei Aenderungen",20,-392,function(v)
+    controls.debug,controls.debugLabel=checkbox(main,L("Diagnosemeldungen bei Aenderungen", "Log setting changes", "Journaliser les modifications"),20,-392,function(v)
         db().debug=v;refresh()
     end)
     buildingTab = "ambient"
-    controls.ambientLabel=makeText(main,"Ambient-System (unterstützte Klassen-AddOns)",20,-431,520)
-    controls.ambient=checkbox(main,"Ambient aktiviert",20,-458,function(value)
+    controls.ambientLabel=makeText(main,L("Ambient-System (unterstützte Klassen-AddOns)", "Ambient system (supported class addons)", "Système ambiant (extensions compatibles)"),20,-431,520)
+    controls.ambient=checkbox(main,L("Ambient aktiviert", "Ambient enabled", "Ambiance active"),20,-458,function(value)
         local a=current(); if not a or type(a.db.ambientEnabled) ~= "boolean" then return end
         setSetting("ambientEnabled",value)
         if a.ResetAmbientTimer then a.ResetAmbientTimer() end
         refresh()
     end)
-    controls.ambientCombat=checkbox(main,"Ambient im Kampf zulassen",245,-458,function(value)
+    controls.ambientCombat=checkbox(main,L("Ambient im Kampf zulassen", "Allow ambient in combat", "Ambiance en combat"),245,-458,function(value)
         setSetting("ambientInCombat",value);refresh()
     end)
-    controls.ambientChance=makeText(main,"Ambient-Chance: --",20,-500,220)
+    controls.ambientChance=makeText(main,L("Ambient-Chance: --", "Ambient chance: --", "Chance ambiante : --"),20,-500,220)
     button(main,"- 10 %",250,-494,80,function()
         local a=current();if not a or type(a.db.ambientChance)~="number" then return end
         setSetting("ambientChance",math.max(0,a.db.ambientChance-10));refresh()
@@ -202,13 +210,13 @@ local function create()
         local a=current();if not a or type(a.db.ambientChance)~="number" then return end
         setSetting("ambientChance",math.min(100,a.db.ambientChance+10));refresh()
     end)
-    controls.ambientInterval=makeText(main,"Ambient-Intervall: --",20,-545,280)
-    button(main,"Test Ambient",390,-541,165,function()
+    controls.ambientInterval=makeText(main,L("Ambient-Intervall: --", "Ambient interval: --", "Intervalle ambiant : --"),20,-545,280)
+    button(main,L("Test Ambient", "Test ambient", "Tester ambiance"),390,-541,165,function()
         local a=current()
-        if not a or type(a.TryAmbient)~="function" then info("Ambient nicht verfuegbar.");return end
-        if not a.TryAmbient(nil,true) then info("Ambient-Ausgabe blockiert: Klasse, Kampf, Cooldown oder deaktiviert.") end
+        if not a or type(a.TryAmbient)~="function" then info(L("Ambient nicht verfuegbar.", "Ambient unavailable.", "Ambiance indisponible."));return end
+        if not a.TryAmbient(nil,true) then info(L("Ambient-Ausgabe blockiert: Klasse, Kampf, Cooldown oder deaktiviert.", "Ambient blocked: class, combat, cooldown or disabled.", "Ambiance bloquée : classe, combat, recharge ou désactivation.")) end
     end)
-    controls.intervalHint=makeText(main,"Intervall aendern (je 30 Sek.):",20,-588,240)
+    controls.intervalHint=makeText(main,L("Intervall aendern (je 30 Sek.):", "Adjust interval (30 seconds):", "Modifier l’intervalle (30 s) :"),20,-588,240)
     local function adjustInterval(which, delta)
         local a=current()
         if not a or type(a.db.ambientMinInterval) ~= "number" or type(a.db.ambientMaxInterval) ~= "number" then return end
@@ -231,7 +239,7 @@ local function create()
     controls.maxDown=button(main,"Max -30",425,-583,86,function() adjustInterval("max",-30) end)
     controls.maxUp=button(main,"Max +30",515,-583,86,function() adjustInterval("max",30) end)
     buildingTab = "class"
-    controls.mageLabel=makeText(main,"Volkstypische Fähigkeits- und Zaubertexte",20,-605,300)
+    controls.mageLabel=makeText(main,L("Volkstypische Fähigkeits- und Zaubertexte", "Racial ability and spell texts", "Textes raciaux des sorts et techniques"),20,-605,300)
     controls.mageRaceValue=makeText(main,"--",305,-605,70)
     controls.mageRaceMinus=button(main,"- 10 %",390,-600,85,function()
         local a=current()
@@ -246,12 +254,12 @@ local function create()
         refresh()
     end)
     -- MusicRP appears for addons with compatible per-character settings.
-    controls.musicEnabled,controls.musicEnabledLabel=checkbox(main,"MusicRP (Klassen mit MusicRP)",20,-750,function(value)
+    controls.musicEnabled,controls.musicEnabledLabel=checkbox(main,L("MusicRP (Klassen mit MusicRP)", "MusicRP (supported classes)", "MusicRP (classes compatibles)"),20,-750,function(value)
         local a=current()
         if not hasMusic(a) then return end
         setSetting("musicEnabled",value);refresh()
     end)
-    controls.musicChanceLabel=makeText(main,"MusicRP-Chance: --",20,-790,210)
+    controls.musicChanceLabel=makeText(main,L("MusicRP-Chance: --", "MusicRP chance: --", "Chance MusicRP : --"),20,-790,210)
     controls.musicMinus=button(main,"- 5 %",260,-785,90,function()
         local a=current()
         if not hasMusic(a) then return end
@@ -262,23 +270,32 @@ local function create()
         if not hasMusic(a) then return end
         setSetting("musicChance",math.min(100,a.db.musicChance+5));refresh()
     end)
-    controls.musicHint=makeText(main,"Eigene Songmotive, keine Original-Lyrics",20,-825,460)
+    controls.musicHint=makeText(main,L("Eigene Songmotive, keine Original-Lyrics", "Original song motifs, no quoted lyrics", "Motifs musicaux originaux, sans paroles citées"),20,-825,460)
     controls.musicWidgets={controls.musicEnabled,controls.musicEnabledLabel,
         controls.musicChanceLabel,controls.musicMinus,controls.musicPlus,controls.musicHint}
-    controls.statusButton=button(main,"Sprachstatus",390,-700,150,function()
+    controls.statusButton=button(main,L("Sprachstatus", "Language status", "État des langues"),390,-700,150,function()
         local a=_G.RPChatMod
         if a and a.ready and a.HandleCommand then a.HandleCommand("languagestatus")
-        else info("RPChatMod ist nicht geladen") end
+        else info(L("RPChatMod ist nicht geladen", "RPChatMod is not loaded", "RPChatMod n’est pas chargé")) end
     end)
+    buildingTab = "general"
+    controls.quietLogin,controls.quietLabel=checkbox(main,L(
+        "Leiser Login (ab nächstem /reload)", "Quiet login (after next /reload)",
+        "Connexion silencieuse (au prochain /reload)"),20,-298,function(value)
+        local core=quietCore()
+        if core then core.SetQuietLogin(value) end
+        refresh()
+    end)
+    controls.quietLabel:SetWidth(550)
     buildingTab = nil
-    button(main,"Hilfe",20,-420,90,function()
-        info("/rpconfig zeigt die GUI. Einstellungen werden pro Charakter gespeichert.")
-        info("0% Textchance unterdrueckt Texte, nicht unbedingt Emote-Animationen.")
-        info("Debug protokolliert Aenderungen im Control Center; kein globales AddOn-Log.")
+    button(main,L("Hilfe", "Help", "Aide"),20,-420,90,function()
+        info(L("/rpconfig zeigt die GUI. Einstellungen werden pro Charakter gespeichert.", "/rpconfig opens the GUI. Settings are saved per character.", "/rpconfig ouvre l’interface. Les réglages sont propres au personnage."))
+        info(L("0% Textchance unterdrueckt Texte, nicht unbedingt Emote-Animationen.", "0% text chance suppresses text, not necessarily emote animations.", "0 % supprime les textes, pas forcément les animations d’emotes."))
+        info(L("Debug protokolliert Aenderungen im Control Center; kein globales AddOn-Log.", "Debug logs Control Center changes, not all addon messages.", "Le diagnostic journalise les modifications du panneau, pas toutes les extensions."))
     end)
-    button(main,"Allgemein",20,-116,130,function() showTab("general") end)
+    button(main,L("Allgemein", "General", "Général"),20,-116,130,function() showTab("general") end)
     button(main,"Ambient",160,-116,130,function() showTab("ambient") end)
-    button(main,"Klasse",300,-116,130,function() showTab("class") end)
+    button(main,L("Klasse", "Class", "Classe"),300,-116,130,function() showTab("class") end)
     -- The diagnostic toggle belongs to the general page, not to Ambient.
     for _, entry in ipairs(tabRegions.general) do
         if entry.widget == controls.debug then entry.y = -335 end
@@ -290,7 +307,7 @@ refresh=function()
     if not main then return end
     controls.selectAddon(selected)
     local a=current()
-    controls.status:SetText(a and ("Aktiv: " .. selected .. " | gespeicherte Charaktereinstellungen") or (selected .. " ist nicht geladen / nicht bereit"))
+    controls.status:SetText(a and (L("Aktiv: ", "Active: ", "Actif : ") .. selected .. L(" | gespeicherte Charaktereinstellungen", " | saved character settings", " | réglages du personnage")) or (selected .. L(" ist nicht geladen / nicht bereit", " is not loaded / not ready", " non chargé / non prêt")))
     local present=a~=nil
     local d=present and a.db or {}
     controls.output:SetChecked(present and (tonumber(d.textChance) or 0)>0)
@@ -301,14 +318,14 @@ refresh=function()
     controls.race(d.racialLanguageMode or "auto")
     controls.group:SetChecked(rc and d.groupLanguageMode=="on")
     controls.native:SetChecked(rc and d.nativeEmotes and true or false)
-    controls.raceLabel:SetText("Volkssprache"..(rc and "" or " (nur RPChatMod)"))
+    controls.raceLabel:SetText(L("Volkssprache", "Racial language", "Langue raciale")..(rc and "" or L(" (nur RPChatMod)", " (RPChatMod only)", " (RPChatMod uniquement)")))
     local ambientAvailable=present and type(d.ambientEnabled)=="boolean" and type(a.TryAmbient)=="function"
     controls.ambient:SetChecked(ambientAvailable and d.ambientEnabled)
     controls.ambient:SetEnabled(ambientAvailable)
     controls.ambientCombat:SetChecked(ambientAvailable and d.ambientInCombat)
     controls.ambientCombat:SetEnabled(ambientAvailable)
-    controls.ambientChance:SetText(ambientAvailable and ("Ambient-Chance: "..tostring(d.ambientChance).." %") or "Ambient-Chance: --")
-    controls.ambientInterval:SetText(ambientAvailable and ("Intervall: "..tostring(d.ambientMinInterval).." bis "..tostring(d.ambientMaxInterval).." Sekunden") or "Intervall: --")
+    controls.ambientChance:SetText(ambientAvailable and (L("Ambient-Chance: ", "Ambient chance: ", "Chance ambiante : ")..tostring(d.ambientChance).." %") or L("Ambient-Chance: --", "Ambient chance: --", "Chance ambiante : --"))
+    controls.ambientInterval:SetText(ambientAvailable and (L("Intervall: ", "Interval: ", "Intervalle : ")..tostring(d.ambientMinInterval)..L(" bis ", " to ", " à ")..tostring(d.ambientMaxInterval)..L(" Sekunden", " seconds", " secondes")) or L("Intervall: --", "Interval: --", "Intervalle : --"))
     for _, b in ipairs({controls.minDown,controls.minUp,controls.maxDown,controls.maxUp}) do b:SetEnabled(ambientAvailable) end
     local mage = present and selected~="RPChatMod" and type(d.racialTextChance)=="number"
     controls.mageRaceValue:SetText(mage and (tostring(d.racialTextChance).." %") or "--")
@@ -318,9 +335,17 @@ refresh=function()
     controls.musicEnabled:SetChecked(musicAvailable and d.musicEnabled)
     controls.musicEnabled:SetEnabled(musicAvailable)
     controls.musicChanceLabel:SetText(musicAvailable and
-        ("MusicRP-Chance: "..tostring(d.musicChance).." %") or "MusicRP-Chance: --")
+        (L("MusicRP-Chance: ", "MusicRP chance: ", "Chance MusicRP : ")..tostring(d.musicChance).." %") or L("MusicRP-Chance: --", "MusicRP chance: --", "Chance MusicRP : --"))
     controls.musicMinus:SetEnabled(musicAvailable)
     controls.musicPlus:SetEnabled(musicAvailable)
+    local core=quietCore()
+    controls.quietLogin:SetChecked(core ~= nil and core.db.quietLogin)
+    controls.quietLogin:SetEnabled(core ~= nil)
+    controls.quietLabel:SetText(core and L(
+        "Leiser Login (ab nächstem /reload)", "Quiet login (after next /reload)",
+        "Connexion silencieuse (au prochain /reload)") or L(
+        "Leiser Login (RPChatMod 0.7.6+ erforderlich)", "Quiet login (requires RPChatMod 0.7.6+)",
+        "Connexion silencieuse (RPChatMod 0.7.6+ requis)"))
     controls.debug:SetChecked(db().debug)
     showTab(activeTab)
     -- Disable protected choices when the chosen addon is unavailable.

@@ -76,6 +76,16 @@ local all=menu(1)
 local count=0; for _ in pairs(all) do count=count+1 end
 assert(count==10 and all.SchurkenRP and all.SchamanenRP)
 pick(1,"SchurkenRP")
+assert(checks[8].shown and not checks[8].enabled)
+local core=classAddon(); core.db.quietLogin=false
+core.SetQuietLogin=function(value)core.db.quietLogin=value;return true end
+env.RPChatMod=core
+pick(1,"SchurkenRP")
+assert(checks[8].shown and checks[8].enabled)
+toggle(8,true);assert(core.db.quietLogin == true and rogue.db.quietLogin == nil)
+toggle(8,false);assert(core.db.quietLogin == false)
+env.RPChatMod=nil
+pick(1,"SchurkenRP");assert(not checks[8].enabled)
 pick(2,"enUS")
 assert(rogue.db.outputLanguage=="enUS" and shaman.db.outputLanguage=="deDE")
 assert(not menu(3).GROUP)
