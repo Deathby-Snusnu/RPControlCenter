@@ -123,4 +123,27 @@ for _,name in ipairs({"KriegerRP","PriesterRP","MagierRP","PaladinRP"}) do
     click("Klasse");toggle(7,true);click("+ 5 %")
     assert(old.db.musicEnabled and old.db.musicChance==20)
 end
+-- Client UI language must not change the independent RP output locale.
+for _, locale in ipairs({
+    {"enUS", "General", "Class", "Help", "Say"},
+    {"enGB", "General", "Class", "Help", "Say"},
+    {"frFR", "Général", "Classe", "Aide", "Dire"},
+}) do
+    env.GetLocale=function() return locale[1] end
+    dropdowns, buttons, checks = {}, {}, {}
+    local fresh={}
+    for _, path in ipairs({"core/Console.lua", "RPControlCenter.lua"}) do
+        local f
+        if setfenv then f=assert(loadfile(path)); setfenv(f,env)
+        else f=assert(loadfile(path,"t",env)) end
+        f("RPControlCenter",fresh)
+    end
+    env.SlashCmdList.RPCONTROLCENTER("")
+    assert(dropdowns[3].text==locale[5])
+    click(locale[3]); assert(not checks[8].shown)
+    click(locale[2]); assert(checks[8].shown)
+    click(locale[4])
+    pick(1,"SchurkenRP")
+    assert(rogue.db.outputLanguage=="enUS")
+end
 print("RPControlCenter GUI mock tests passed")

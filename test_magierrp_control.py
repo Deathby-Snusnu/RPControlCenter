@@ -21,7 +21,7 @@ class MageControlTests(unittest.TestCase):
 
     def test_output_channel_available_for_mage_on_general_tab(self):
         general_controls = SOURCE.split('buildingTab = "general"', 1)[1].split('buildingTab = "class"', 1)[0]
-        self.assertIn('controls.channelLabel=makeText(main,"Ausgabekanal"', general_controls)
+        self.assertIn('controls.channelLabel=makeText(main,L("Ausgabekanal", "Output channel", "Canal de sortie"', general_controls)
         self.assertIn('controls.channel,controls.channelFrame=dropdown', general_controls)
         self.assertIn('if tab == which then widget:Show() else widget:Hide() end', SOURCE)
         self.assertNotIn('controls.channelLabel:Hide()', SOURCE)
