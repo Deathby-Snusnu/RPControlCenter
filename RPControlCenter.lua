@@ -22,6 +22,14 @@ local function hasMusic(addon)
     return selected ~= "RPChatMod" and addon ~= nil
         and type(addon.db.musicEnabled) == "boolean" and type(addon.db.musicChance) == "number"
 end
+local function personalPriority(a)
+    if a and type(a.GetPersonalTextChance) == "function"
+        and type(a.SelectPersonalOrStandard) == "function" then
+        local value = a.GetPersonalTextChance()
+        if type(value) == "number" and value >= 0 and value <= 100
+            and value == math.floor(value) then return value end
+    end
+end
 local main, controls = nil, {}
 local activeTab = "general"
 local buildingTab = nil
@@ -287,10 +295,27 @@ local function create()
         refresh()
     end)
     controls.quietLabel:SetWidth(550)
+    -- The runtime command also saves this field directly. Generic SetSetting
+    -- implementations in older classes may reject unknown settings.
+    local function changePriority(value, relative)
+        local a = current()
+        local before = personalPriority(a)
+        if before == nil then return end
+        a.db.personalTextChance = math.max(0, math.min(100, relative and before + value or value))
+        if db().debug then info(selected .. ".personalTextChance = " .. tostring(a.db.personalTextChance)) end
+        refresh()
+    end
+    controls.priorityLabel=makeText(main,"",20,-365,295)
+    controls.priorityZero=button(main,"0 %",320,-360,65,function() changePriority(0,false) end)
+    controls.priorityMinus=button(main,"- 5",390,-360,65,function() changePriority(-5,true) end)
+    controls.priorityPlus=button(main,"+ 5",460,-360,65,function() changePriority(5,true) end)
+    controls.priorityFull=button(main,"100 %",530,-360,85,function() changePriority(100,false) end)
+    controls.priorityButtons={controls.priorityZero,controls.priorityMinus,controls.priorityPlus,controls.priorityFull}
     buildingTab = nil
     button(main,L("Hilfe", "Help", "Aide"),20,-420,90,function()
         info(L("/rpconfig zeigt die GUI. Einstellungen werden pro Charakter gespeichert.", "/rpconfig opens the GUI. Settings are saved per character.", "/rpconfig ouvre l’interface. Les réglages sont propres au personnage."))
         info(L("0% Textchance unterdrueckt Texte, nicht unbedingt Emote-Animationen.", "0% text chance suppresses text, not necessarily emote animations.", "0 % supprime les textes, pas forcément les animations d’emotes."))
+        info(L("Persönliche Priorität: 0 = nur Standard, 100 = persönliche Texte bevorzugen; 1–99 = Mischung. Keine zusätzliche Textchance.", "Personal priority: 0 = standard only, 100 = prefer personal; 1–99 = mix. Not an output chance.", "Priorité personnelle : 0 = standard, 100 = priorité aux textes personnels ; 1–99 = mélange. Pas une chance de sortie."))
         info(L("Debug protokolliert Aenderungen im Control Center; kein globales AddOn-Log.", "Debug logs Control Center changes, not all addon messages.", "Le diagnostic journalise les modifications du panneau, pas toutes les extensions."))
     end)
     button(main,L("Allgemein", "General", "Général"),20,-116,130,function() showTab("general") end)
@@ -341,6 +366,12 @@ refresh=function()
     local core=quietCore()
     controls.quietLogin:SetChecked(core ~= nil and core.db.quietLogin)
     controls.quietLogin:SetEnabled(core ~= nil)
+    local priority=personalPriority(a)
+    controls.priorityLabel:SetText(priority ~= nil and
+        (L("Persönliche Textpriorität: ", "Personal text priority: ", "Priorité personnelle : ") .. tostring(priority) .. " %")
+        or (a and L("Textpriorität: AddOn-Update nötig", "Personal priority: update AddOn", "Priorité : mettre à jour l’extension")
+            or L("Textpriorität: --", "Personal priority: --", "Priorité personnelle : --")))
+    for _, b in ipairs(controls.priorityButtons) do b:SetEnabled(priority ~= nil) end
     controls.quietLabel:SetText(core and L(
         "Leiser Login (ab nächstem /reload)", "Quiet login (after next /reload)",
         "Connexion silencieuse (au prochain /reload)") or L(

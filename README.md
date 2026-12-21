@@ -1,10 +1,19 @@
 # Readme
 
-## Aktueller Quellstand: 0.3.4 (unveröffentlicht)
+## Aktueller Quellstand: 0.3.5 (unveröffentlicht)
+
+Im Tab **Allgemein**: persönliche Textpriorität pro ausgewähltem AddOn und Charakter.
+0 % = nur Standard, 100 % = persönliche Texte bevorzugen (Standardwert), ±5
+Prozentpunkte für Mischmodi. Exakte Zwischenwerte sind weiterhin per Slash-Befehl
+möglich. Nur geladene, kompatible Runtimes aktivieren die Bedienelemente.
+Unabhängig von Text-, Ambient- und MusicRP-Auslösechancen; keine Änderung an
+Chatversand oder Cooldowns. Ingame-Abnahme offen.
+
+## Historischer Quellstand: 0.3.4 (unveröffentlicht)
 
 Quiet Login: optionaler, charakterbezogener Modus über RPChatMod; nur Login-Zeilen fremder Klassen werden unterdrückt. Ohne kompatibles RPChatMod, bei unbekannter Klasse oder deaktivierter Einstellung bleibt die Meldung sichtbar. Warnungen und Fehler bleiben immer sichtbar. Zentraler Schalter auf Allgemein, nur bei kompatiblem RPChatMod verfügbar; Oberfläche DE/EN/FR nach Client-Sprache. Keine Änderungen an RP-Texten, Chatversand oder Makros. Live-Abnahme offen.
 
-## RPControlCenter 0.3.4
+## RPControlCenter 0.3.5
 
 ## Historischer Quellstand: 0.3.3 (unveröffentlicht)
 

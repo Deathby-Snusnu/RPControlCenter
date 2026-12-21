@@ -62,6 +62,17 @@ local function classAddon()
     return a
 end
 local rogue,shaman=classAddon(),classAddon()
+-- Capability mirrors the new runtimes (absent field defaults to 100).
+local function supportsPriority(a)
+    a.GetPersonalTextChance=function()
+        local v=a.db.personalTextChance
+        if type(v)=="number" and v>=0 and v<=100 and v==math.floor(v) then return v end
+        return 100
+    end
+    a.SelectPersonalOrStandard=function() error("Control Center must not select text") end
+end
+supportsPriority(rogue)
+supportsPriority(shaman)
 env.SchurkenRP=rogue; env.SchamanenRP=shaman
 local namespace = {}
 for _, path in ipairs({"core/Console.lua", "RPControlCenter.lua"}) do
@@ -76,8 +87,29 @@ local all=menu(1)
 local count=0; for _ in pairs(all) do count=count+1 end
 assert(count==10 and all.SchurkenRP and all.SchamanenRP)
 pick(1,"SchurkenRP")
+click("- 5");assert(rogue.db.personalTextChance==95 and shaman.db.personalTextChance==nil)
+click("0 %");click("- 5");assert(rogue.db.personalTextChance==0)
+click("+ 5");assert(rogue.db.personalTextChance==5)
+click("100 %");click("+ 5");assert(rogue.db.personalTextChance==100)
+assert(rogue.db.textChance==30 and rogue.db.musicChance==15 and rogue.resets==0)
+pick(1,"SchamanenRP");click("- 5");assert(shaman.db.personalTextChance==95 and rogue.db.personalTextChance==100)
+shaman.db.personalTextChance="bad";pick(1,"SchamanenRP");click("- 5");assert(shaman.db.personalTextChance==95)
+pick(1,"SchurkenRP")
 assert(checks[8].shown and not checks[8].enabled)
 local core=classAddon(); core.db.quietLogin=false
+-- Old runtimes remain disabled; stale callbacks must not write the field.
+env.RPChatMod=core
+pick(1,"RPChatMod")
+for _,b in ipairs(buttons) do
+    if b.text=="0 %" or b.text=="100 %" or b.text=="- 5" or b.text=="+ 5" then
+        assert(b.shown and not b.enabled)
+        b.scripts.OnClick(b)
+    end
+end
+assert(core.db.personalTextChance==nil)
+supportsPriority(core)
+pick(1,"RPChatMod");click("0 %");assert(core.db.personalTextChance==0)
+pick(1,"SchurkenRP")
 core.SetQuietLogin=function(value)core.db.quietLogin=value;return true end
 env.RPChatMod=core
 pick(1,"SchurkenRP")
