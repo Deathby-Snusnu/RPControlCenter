@@ -1,6 +1,17 @@
 # Readme
 
-## Aktueller Quellstand: 0.3.5 (unveröffentlicht)
+## Aktueller Quellstand: 0.3.6 (unveröffentlicht)
+
+Die AddOn-Auswahl zeigt nur tatsächlich geladene, unterstützte RP-AddOns
+(anhand der WoW-Lade-API, nicht der Installation oder Charakterklasse).
+Die Auswahl bleibt beim Aktualisieren erhalten, solange ihr AddOn geladen ist;
+sonst wird das erste geladene AddOn gewählt. Ohne geladene RP-AddOns bleibt
+die Auswahl leer und deaktiviert. Nachladen und erneutes Öffnen aktualisieren
+die Auswahl. Geladene, aber noch nicht bereite AddOns bleiben sichtbar, ihre
+Einstellungen sind gesperrt. Keine Änderungen an SavedVariables oder Chatversand.
+Ingame-Abnahme offen.
+
+## Historischer Quellstand: 0.3.5 (unveröffentlicht)
 
 Im Tab **Allgemein**: persönliche Textpriorität pro ausgewähltem AddOn und Charakter.
 0 % = nur Standard, 100 % = persönliche Texte bevorzugen (Standardwert), ±5
@@ -13,13 +24,13 @@ Chatversand oder Cooldowns. Ingame-Abnahme offen.
 
 Quiet Login: optionaler, charakterbezogener Modus über RPChatMod; nur Login-Zeilen fremder Klassen werden unterdrückt. Ohne kompatibles RPChatMod, bei unbekannter Klasse oder deaktivierter Einstellung bleibt die Meldung sichtbar. Warnungen und Fehler bleiben immer sichtbar. Zentraler Schalter auf Allgemein, nur bei kompatiblem RPChatMod verfügbar; Oberfläche DE/EN/FR nach Client-Sprache. Keine Änderungen an RP-Texten, Chatversand oder Makros. Live-Abnahme offen.
 
-## RPControlCenter 0.3.5
+## RPControlCenter 0.3.6
 
 ## Historischer Quellstand: 0.3.3 (unveröffentlicht)
 
 Einheitliche lokale Lade- und Statuspräfixe (RPAddOns #30), TOC-Version auch im Fenstertitel. Eine Login-Zeile mit /rpconfig; kein neuer Hilfebefehl. Clientsprachabhängige Login-Texte in DE/EN/FR, bestehende GUI-Texte unverändert. Keine Änderung der Einstellungen oder RP-Ausgabe. Live-Client-Abnahme offen.
 
-Zentrales Ingame-Fenster für RPChatMod, HexerRP, PaladinRP, JaegerRP, DruidenRP, MagierRP, KriegerRP, PriesterRP, SchurkenRP und SchamanenRP (sobald installiert).
+Zentrales Ingame-Fenster für RPChatMod, HexerRP, PaladinRP, JaegerRP, DruidenRP, MagierRP, KriegerRP, PriesterRP, SchurkenRP und SchamanenRP (sobald geladen).
 
 ## Installation
 
@@ -29,7 +40,7 @@ Kopiere `RPControlCenter` neben die gewünschten Text-AddOns in
 
 ## Einstellungen
 
-- AddOn-Auswahl: stellt die **echten** pro Charakter gespeicherten Einstellungen des ausgewählten AddOns dar.
+- AddOn-Auswahl: nur tatsächlich geladene RP-AddOns. Stellt die **echten** pro Charakter gespeicherten Einstellungen des ausgewählten AddOns dar, sobald dieses bereit ist.
 - RP-Textausgabe: setzt `textChance` auf 0; bei Wiederaktivierung wird der vorherige positive Wert wiederhergestellt. Emote-Animationen können weiter ausgeführt werden.
 - Textchance: ±10 Prozentpunkte; Textsprache: `outputLanguage`; Ausgabekanal: `chatChannel`.
 - RPChatMod: `racialLanguageMode` (`auto/on/off`), `groupLanguageMode` (`on/off`), `nativeEmotes`.
@@ -49,11 +60,11 @@ und **Klasse**.
 
 ## MusicRP für die neun Klassen-AddOns
 
-Im Tab **Klasse** stehen MusicRP-Aktivierung und Chance (±5 Prozentpunkte) für geladene, bereite Klassen-AddOns mit den kompatiblen Charaktereinstellungen `musicEnabled` (Boolean) und `musicChance` (Zahl) zur Verfügung. Bei einem fehlenden oder nicht bereiten Klassen-Addon bleiben diese Bedienelemente sichtbar, aber deaktiviert; bei RPChatMod oder geladenen inkompatiblen AddOns sind sie ausgeblendet. Werte werden ausschließlich in der gewählten Charakterdatenbank gespeichert.
+Im Tab **Klasse** stehen MusicRP-Aktivierung und Chance (±5 Prozentpunkte) für geladene, bereite Klassen-AddOns mit den kompatiblen Charaktereinstellungen `musicEnabled` (Boolean) und `musicChance` (Zahl) zur Verfügung. Ein geladenes, aber nicht bereites Klassen-AddOn hat deaktivierte Bedienelemente; bei RPChatMod oder geladenen inkompatiblen AddOns sind sie ausgeblendet. Werte werden ausschließlich in der gewählten Charakterdatenbank gespeichert.
 
 ## MagierRP
 
-MagierRP erscheint in der AddOn-Auswahl. Für ein geladenes MagierRP gibt es die
+MagierRP erscheint in der AddOn-Auswahl, wenn es geladen ist. Für ein geladenes MagierRP gibt es die
 Einstellung **volkstypische Zaubertexte** (0 bis 100 % in Schritten von 10 %).
 Diese Änderung wird pro Charakter in den MagierRP-SavedVariables gespeichert.
 Ohne geladenes und bereites MagierRP ist diese Einstellung deaktiviert.
@@ -65,8 +76,7 @@ Client-Test bleibt erforderlich.
 
 ## Grenzen
 
-Dies ist eine erste WoW-Forever-16001-GUI. Nicht alle Bedienelemente sind
-deaktiviert, wenn ein AddOn fehlt. Die Textsprache ist **nicht** die
+Dies ist eine erste WoW-Forever-16001-GUI. Die Textsprache ist **nicht** die
 WoW-Volkssprache. Die Kanalliste blendet `GROUP` bei SchurkenRP und SchamanenRP aus. Bei anderen älteren AddOns kann die Option weiterhin angezeigt werden; `GROUP` nur für RPChatMod verwenden und ansonsten
 die gültigen Kanäle der jeweiligen AddOn-README beachten. Keine automatische
 Zaubererkennung, Textbearbeitung oder automatisches globales Debug-Logging.
@@ -79,11 +89,11 @@ AddOns. Im Spiel persistiert WoW SavedVariables beim Ausloggen/Reload.
 
 ## Test im Spiel
 
-1. `/rpconfig`, die zehn auswählbaren Text-AddOns durchschalten, insbesondere MagierRP und seine Kanalauswahl.
+1. `/rpconfig`: prüfen, dass nur geladene RP-AddOns auswählbar sind. Für jedes geladene AddOn die Steuerung prüfen, insbesondere die Kanalauswahl.
 2. RPChatMod: Volkssprache `auto`, Gruppensprache aktivieren, mit `/rc languagestatus` testen.
 3. RP-Ausgabe deaktivieren, Chat-Text kontrollieren und anschließend wieder aktivieren.
 4. `/reload`, gespeicherte Werte kontrollieren.
-5. Fehlende AddOns durch vorübergehendes Deaktivieren testen.
+5. RP-AddOns vorübergehend charakterbezogen deaktivieren und neu laden; sie dürfen nicht erscheinen. Ohne geladene RP-AddOns muss die Auswahl leer sein. Andere AddOns dürfen nicht erscheinen.
 
 ## Lizenz
 
@@ -126,6 +136,6 @@ PriesterRP liegt jetzt als eigenständiges Repository unter [Deathby-Snusnu/Prie
 
 ## SchurkenRP und SchamanenRP
 
-Beide Klassen erscheinen in der AddOn-Auswahl. Allgemein: Textchance, Ausgabe ein/aus, Sprache und Kanal; Ambient: Aktivierung, Kampf, Chance, Intervall und manueller Test; Klasse: volkstypische Textchance und MusicRP. Bei 0 % wird der vorgemerkte Ambient-Zustand zurückgesetzt. `GROUP` ist für beide nicht gültig und wird ausgeblendet bzw. gegen alte Menücallbacks abgefangen. Werte bleiben in `SchurkenRP_CharacterDB` bzw. `SchamanenRP_CharacterDB`. Cooldown bleibt über `/srp cooldown <Sekunden>` bzw. `/shrp cooldown <Sekunden>` einstellbar. Keine automatische Chat-Ausgabe. Beide AddOns sind optional; die GUI funktioniert auch ohne sie.
+Beide Klassen erscheinen in der AddOn-Auswahl, wenn ihr AddOn geladen ist. Allgemein: Textchance, Ausgabe ein/aus, Sprache und Kanal; Ambient: Aktivierung, Kampf, Chance, Intervall und manueller Test; Klasse: volkstypische Textchance und MusicRP. Bei 0 % wird der vorgemerkte Ambient-Zustand zurückgesetzt. `GROUP` ist für beide nicht gültig und wird ausgeblendet bzw. gegen alte Menücallbacks abgefangen. Werte bleiben in `SchurkenRP_CharacterDB` bzw. `SchamanenRP_CharacterDB`. Cooldown bleibt über `/srp cooldown <Sekunden>` bzw. `/shrp cooldown <Sekunden>` einstellbar. Keine automatische Chat-Ausgabe. Beide AddOns sind optional; die GUI funktioniert auch ohne sie.
 
 Test im Client: zwischen beiden AddOns wechseln, Einstellungen getrennt verändern, Textausgabe auf 0 % und wieder an, Ambient/MusicRP prüfen, `/reload`, Werte kontrollieren. Fehlende AddOns separat prüfen. Lua-Mocktests ersetzen keinen Client-Test.

@@ -4,8 +4,13 @@ env._G=env
 env.UIParent={}
 env.SlashCmdList={}
 env.print=function() end
-env.C_AddOns={GetAddOnMetadata=function(name,key) assert(name=="RPControlCenter" and key=="Version"); return "9.8.7" end}
-local window
+local loaded={}
+local function isLoaded(name) return loaded[name] == true end
+env.C_AddOns={GetAddOnMetadata=function(name,key) assert(name=="RPControlCenter" and key=="Version"); return "9.8.7" end,
+    IsAddOnLoaded=isLoaded}
+-- The modern API is authoritative even when the legacy API disagrees.
+env.IsAddOnLoaded=function() return true end
+local window, eventFrame
 local dropdowns, buttons, checks = {}, {}, {}
 local function widget()
     local w={scripts={},shown=true,enabled=true}
@@ -13,6 +18,7 @@ local function widget()
     function w:GetPoint() return (unpack or table.unpack)(self.point or {}) end
     function w:ClearAllPoints() self.point=nil end
     function w:SetScript(name,fn) self.scripts[name]=fn end
+    function w:RegisterEvent(name) self.events=self.events or {}; self.events[name]=true; eventFrame=self end
     function w:Show() local old=self.shown; self.shown=true; if not old and self.scripts.OnShow then self.scripts.OnShow(self) end end
     function w:Hide() self.shown=false end
     function w:IsShown() return self.shown end
@@ -21,7 +27,7 @@ local function widget()
     function w:GetChecked() return self.checked end
     function w:SetEnabled(v) self.enabled=v end
     function w:CreateFontString() return widget() end
-    for _,k in ipairs({"SetSize","SetWidth","SetJustifyH","SetMovable","EnableMouse","RegisterForDrag","StartMoving","StopMovingOrSizing","SetClampedToScreen","RegisterEvent"}) do w[k]=function() end end
+    for _,k in ipairs({"SetSize","SetWidth","SetJustifyH","SetMovable","EnableMouse","RegisterForDrag","StartMoving","StopMovingOrSizing","SetClampedToScreen"}) do w[k]=function() end end
     return w
 end
 env.CreateFrame=function(kind,_,parent,template)
@@ -39,6 +45,12 @@ env.UIDropDownMenu_CreateInfo=function() return {} end
 env.UIDropDownMenu_AddButton=function(item) activeMenu[item.value]=item.func end
 env.UIDropDownMenu_SetSelectedValue=function(w,v) w.value=v end
 env.UIDropDownMenu_SetText=function(w,v) w.text=v end
+env.UIDropDownMenu_EnableDropDown=function(w) w.enabled=true end
+env.UIDropDownMenu_DisableDropDown=function(w) w.enabled=false end
+local function fire(event,name)
+    assert(eventFrame.events[event], "event not registered: "..event)
+    eventFrame.scripts.OnEvent(eventFrame,event,name)
+end
 local function menu(i)
     activeMenu={}
     dropdowns[i].init(dropdowns[i],1)
@@ -74,6 +86,9 @@ end
 supportsPriority(rogue)
 supportsPriority(shaman)
 env.SchurkenRP=rogue; env.SchamanenRP=shaman
+loaded.SchurkenRP=true; loaded.SchamanenRP=true
+-- A global runtime table by itself is not proof of loading.
+env.HexerRP=classAddon(); loaded.UnrelatedAddon=true
 local namespace = {}
 for _, path in ipairs({"core/Console.lua", "RPControlCenter.lua"}) do
     local f
@@ -85,7 +100,20 @@ env.SlashCmdList.RPCONTROLCENTER("")
 assert(window.TitleText.text=="RPControlCenter 9.8.7")
 local all=menu(1)
 local count=0; for _ in pairs(all) do count=count+1 end
-assert(count==10 and all.SchurkenRP and all.SchamanenRP)
+assert(count==2 and all.SchurkenRP and all.SchamanenRP)
+assert(not all.HexerRP and not all.UnrelatedAddon and not all.RPChatMod)
+assert(dropdowns[1].value=="SchurkenRP" and dropdowns[1].enabled)
+fire("PLAYER_LOGIN")
+assert(dropdowns[1].value=="SchurkenRP")
+-- A loaded addon can still be waiting for its runtime to become ready.
+loaded.JaegerRP=true; fire("ADDON_LOADED","JaegerRP")
+assert(menu(1).JaegerRP and dropdowns[1].value=="SchurkenRP")
+pick(1,"JaegerRP"); assert(not checks[1].enabled and not dropdowns[2].enabled)
+loaded.JaegerRP=nil
+fire("ADDON_LOADED","UnrelatedAddon")
+assert(dropdowns[1].value=="JaegerRP") -- unrelated event is ignored
+window:Hide(); window:Show()
+assert(dropdowns[1].value=="SchurkenRP" and not menu(1).JaegerRP)
 pick(1,"SchurkenRP")
 click("- 5");assert(rogue.db.personalTextChance==95 and shaman.db.personalTextChance==nil)
 click("0 %");click("- 5");assert(rogue.db.personalTextChance==0)
@@ -99,6 +127,8 @@ assert(checks[8].shown and not checks[8].enabled)
 local core=classAddon(); core.db.quietLogin=false
 -- Old runtimes remain disabled; stale callbacks must not write the field.
 env.RPChatMod=core
+loaded.RPChatMod=true; fire("ADDON_LOADED","RPChatMod")
+assert(menu(1).RPChatMod and dropdowns[1].value=="SchurkenRP")
 pick(1,"RPChatMod")
 for _,b in ipairs(buttons) do
     if b.text=="0 %" or b.text=="100 %" or b.text=="- 5" or b.text=="+ 5" then
@@ -116,8 +146,8 @@ pick(1,"SchurkenRP")
 assert(checks[8].shown and checks[8].enabled)
 toggle(8,true);assert(core.db.quietLogin == true and rogue.db.quietLogin == nil)
 toggle(8,false);assert(core.db.quietLogin == false)
-env.RPChatMod=nil
-pick(1,"SchurkenRP");assert(not checks[8].enabled)
+env.RPChatMod=nil; loaded.RPChatMod=nil
+pick(1,"SchurkenRP");assert(not checks[8].enabled and not menu(1).RPChatMod)
 pick(2,"enUS")
 assert(rogue.db.outputLanguage=="enUS" and shaman.db.outputLanguage=="deDE")
 assert(not menu(3).GROUP)
@@ -145,10 +175,32 @@ shaman.db.musicChance=nil
 pick(1,"SchamanenRP");assert(not checks[7].shown and not checks[7].enabled)
 env.SchamanenRP=nil
 pick(1,"SchamanenRP");assert(checks[7].shown and not checks[7].enabled)
-pick(1,"RPChatMod");assert(not checks[7].shown)
+local stale=menu(1).SchamanenRP
+loaded.SchamanenRP=nil
+stale(); assert(not menu(1).SchamanenRP)
+window:Hide();window:Show()
+assert(dropdowns[1].value=="SchurkenRP")
+-- Empty state, even with global runtime tables still present.
+loaded.SchurkenRP=nil
+window:Hide();window:Show()
+assert(next(menu(1))==nil and dropdowns[1].value==nil and not dropdowns[1].enabled)
+assert(not checks[1].enabled and not dropdowns[2].enabled and not checks[7].shown)
+click("Allgemein"); assert(not checks[1].enabled)
+for _,b in ipairs(buttons) do
+    if b.text=="0 %" or b.text=="100 %" or b.text=="- 5" or b.text=="+ 5" then
+        assert(not b.enabled);b.scripts.OnClick(b)
+    end
+end
+assert(rogue.db.personalTextChance==100)
+loaded.RPChatMod=true; env.RPChatMod=core
+fire("ADDON_LOADED","RPChatMod")
+assert(dropdowns[1].value=="RPChatMod" and dropdowns[1].enabled)
+click("Klasse");assert(not checks[7].shown)
+loaded.SchurkenRP=true;fire("ADDON_LOADED","SchurkenRP")
+assert(dropdowns[1].value=="RPChatMod")
 assert(menu(3).GROUP)
 for _,name in ipairs({"KriegerRP","PriesterRP","MagierRP","PaladinRP"}) do
-    local old=classAddon(); env[name]=old
+    local old=classAddon(); env[name]=old; loaded[name]=true; fire("ADDON_LOADED",name)
     pick(1,name);click("Allgemein");toggle(1,false)
     if name=="KriegerRP" or name=="PriesterRP" then assert(old.resets==1) end
     toggle(1,true);assert(old.db.textChance==30)
@@ -162,6 +214,9 @@ for _, locale in ipairs({
     {"frFR", "Général", "Classe", "Aide", "Dire"},
 }) do
     env.GetLocale=function() return locale[1] end
+    -- Legacy loader API, including the numeric boolean used by older clients.
+    env.C_AddOns.IsAddOnLoaded=nil
+    env.IsAddOnLoaded=function(name) return loaded[name] and 1 or nil end
     dropdowns, buttons, checks = {}, {}, {}
     local fresh={}
     for _, path in ipairs({"core/Console.lua", "RPControlCenter.lua"}) do
@@ -172,10 +227,15 @@ for _, locale in ipairs({
     end
     env.SlashCmdList.RPCONTROLCENTER("")
     assert(dropdowns[3].text==locale[5])
+    assert(menu(1).RPChatMod and menu(1).SchurkenRP and not menu(1).HexerRP)
     click(locale[3]); assert(not checks[8].shown)
     click(locale[2]); assert(checks[8].shown)
     click(locale[4])
     pick(1,"SchurkenRP")
     assert(rogue.db.outputLanguage=="enUS")
 end
+-- Clients without a load-state API must not pretend any addon is loaded.
+env.IsAddOnLoaded=nil
+window:Hide();window:Show()
+assert(next(menu(1))==nil and not dropdowns[1].enabled and dropdowns[1].value==nil)
 print("RPControlCenter GUI mock tests passed")
