@@ -6,12 +6,23 @@ local names = {"RPChatMod", "HexerRP", "PaladinRP", "JaegerRP", "DruidenRP", "Ma
 local resetOnMute = {KriegerRP=true, PriesterRP=true, SchurkenRP=true, SchamanenRP=true}
 local noGroupAlias = {SchurkenRP=true, SchamanenRP=true}
 local selected = "RPChatMod"
+-- Installed/enabled addons are not necessarily loaded for this character.
+local function isLoaded(name)
+    if not name then return false end
+    local check = C_AddOns and C_AddOns.IsAddOnLoaded
+    if type(check) ~= "function" then check = IsAddOnLoaded end
+    if type(check) ~= "function" then return false end
+    local loaded = check(name)
+    return loaded == true or loaded == 1
+end
 local function current()
+    if not isLoaded(selected) then return nil end
     local addon = _G[selected]
     if type(addon) == "table" and addon.ready and type(addon.db) == "table" then return addon end
     return nil
 end
 local function quietCore()
+    if not isLoaded("RPChatMod") then return nil end
     local core = _G.RPChatMod
     if type(core) == "table" and core.ready and type(core.db) == "table"
         and type(core.db.quietLogin) == "boolean" and type(core.SetQuietLogin) == "function" then
@@ -58,11 +69,11 @@ local function showTab(which)
     if controls.musicWidgets then
         for _, widget in ipairs(controls.musicWidgets) do
             local a = current()
-            if which ~= "class" or selected == "RPChatMod" or (a and not hasMusic(a)) then widget:Hide() end
+            if which ~= "class" or not selected or selected == "RPChatMod" or (a and not hasMusic(a)) then widget:Hide() end
         end
     end
     if controls.raceLabel then
-        local mage = selected ~= "RPChatMod"
+        local mage = selected ~= nil and selected ~= "RPChatMod"
         local rc = selected == "RPChatMod"
         for _, entry in ipairs(tabRegions.class) do
             local isMage = entry.widget == controls.mageLabel or entry.widget == controls.mageRaceValue or entry.widget == controls.mageRaceMinus or entry.widget == controls.mageRacePlus
@@ -120,13 +131,23 @@ local function dropdown(parent,x,y,width,options,onPick,available)
             if not available or available(opt[1]) then
                 local item=UIDropDownMenu_CreateInfo()
                 item.text=opt[2];item.value=opt[1]
-                item.func=function() UIDropDownMenu_SetSelectedValue(d,opt[1]);onPick(opt[1]) end
+                item.func=function()
+                    if not available or available(opt[1]) then
+                        UIDropDownMenu_SetSelectedValue(d,opt[1]);onPick(opt[1])
+                    end
+                end
                 UIDropDownMenu_AddButton(item,level)
             end
         end
     end)
     trackRegion(d)
-    local setter = function(value) UIDropDownMenu_SetSelectedValue(d,value);UIDropDownMenu_SetText(d, (function() for _,o in ipairs(options) do if o[1]==value then return o[2] end end return tostring(value) end)()) end
+    local setter = function(value, emptyText)
+        UIDropDownMenu_SetSelectedValue(d,value)
+        UIDropDownMenu_SetText(d, (function()
+            for _,o in ipairs(options) do if o[1]==value then return o[2] end end
+            return value == nil and (emptyText or "") or tostring(value)
+        end)())
+    end
     return setter, d
 end
 local function checkbox(parent,text,x,y,fn)
@@ -151,7 +172,8 @@ local function create()
     makeText(main,"AddOn",20,-45)
     local addonOptions = {}
     for _, name in ipairs(names) do addonOptions[#addonOptions+1] = {name,name} end
-    controls.selectAddon=dropdown(main,120,-44,200,addonOptions,function(v) selected=v;refresh() end)
+    controls.selectAddon,controls.addonFrame=dropdown(main,120,-44,200,addonOptions,
+        function(v) selected=v;refresh() end,isLoaded)
     controls.status=makeText(main,"",20,-88,560)
     buildingTab = "general"
     controls.output=checkbox(main,L("RP-Textausgabe aktiv", "RP text output enabled", "Sortie de texte RP active"),20,-123,function(enabled)
@@ -169,16 +191,16 @@ local function create()
     end)
     makeText(main,L("Textwahrscheinlichkeit", "Text probability", "Probabilité du texte"),20,-169)
     controls.chanceValue=makeText(main,"",205,-169,65)
-    button(main,"- 10 %",290,-164,82,function()
+    controls.chanceMinus=button(main,"- 10 %",290,-164,82,function()
         local a=current();if not a then return end
         setSetting("textChance",math.max(0,(tonumber(a.db.textChance) or 0)-10));refresh()
     end)
-    button(main,"+ 10 %",385,-164,82,function()
+    controls.chancePlus=button(main,"+ 10 %",385,-164,82,function()
         local a=current();if not a then return end
         setSetting("textChance",math.min(100,(tonumber(a.db.textChance) or 0)+10));refresh()
     end)
     makeText(main,L("Textsprache", "Text language", "Langue du texte"),20,-211)
-    controls.lang=dropdown(main,170,-207,155,{{"deDE","Deutsch"},{"enUS","English"},{"frFR","Français"}},function(v)setSetting("outputLanguage",v);refresh() end)
+    controls.lang,controls.langFrame=dropdown(main,170,-207,155,{{"deDE","Deutsch"},{"enUS","English"},{"frFR","Français"}},function(v)setSetting("outputLanguage",v);refresh() end)
     controls.channelLabel=makeText(main,L("Ausgabekanal", "Output channel", "Canal de sortie"),20,-250)
     controls.channel,controls.channelFrame=dropdown(main,170,-246,155,{
         {"SAY",L("Sagen", "Say", "Dire")},{"YELL",L("Schreien", "Yell", "Crier")},{"PARTY",L("Gruppe", "Party", "Groupe")},
@@ -210,16 +232,16 @@ local function create()
         setSetting("ambientInCombat",value);refresh()
     end)
     controls.ambientChance=makeText(main,L("Ambient-Chance: --", "Ambient chance: --", "Chance ambiante : --"),20,-500,220)
-    button(main,"- 10 %",250,-494,80,function()
+    controls.ambientMinus=button(main,"- 10 %",250,-494,80,function()
         local a=current();if not a or type(a.db.ambientChance)~="number" then return end
         setSetting("ambientChance",math.max(0,a.db.ambientChance-10));refresh()
     end)
-    button(main,"+ 10 %",340,-494,80,function()
+    controls.ambientPlus=button(main,"+ 10 %",340,-494,80,function()
         local a=current();if not a or type(a.db.ambientChance)~="number" then return end
         setSetting("ambientChance",math.min(100,a.db.ambientChance+10));refresh()
     end)
     controls.ambientInterval=makeText(main,L("Ambient-Intervall: --", "Ambient interval: --", "Intervalle ambiant : --"),20,-545,280)
-    button(main,L("Test Ambient", "Test ambient", "Tester ambiance"),390,-541,165,function()
+    controls.ambientTest=button(main,L("Test Ambient", "Test ambient", "Tester ambiance"),390,-541,165,function()
         local a=current()
         if not a or type(a.TryAmbient)~="function" then info(L("Ambient nicht verfuegbar.", "Ambient unavailable.", "Ambiance indisponible."));return end
         if not a.TryAmbient(nil,true) then info(L("Ambient-Ausgabe blockiert: Klasse, Kampf, Cooldown oder deaktiviert.", "Ambient blocked: class, combat, cooldown or disabled.", "Ambiance bloquée : classe, combat, recharge ou désactivation.")) end
@@ -283,7 +305,7 @@ local function create()
         controls.musicChanceLabel,controls.musicMinus,controls.musicPlus,controls.musicHint}
     controls.statusButton=button(main,L("Sprachstatus", "Language status", "État des langues"),390,-700,150,function()
         local a=_G.RPChatMod
-        if a and a.ready and a.HandleCommand then a.HandleCommand("languagestatus")
+        if isLoaded("RPChatMod") and a and a.ready and a.HandleCommand then a.HandleCommand("languagestatus")
         else info(L("RPChatMod ist nicht geladen", "RPChatMod is not loaded", "RPChatMod n’est pas chargé")) end
     end)
     buildingTab = "general"
@@ -330,9 +352,21 @@ local function create()
 end
 refresh=function()
     if not main then return end
-    controls.selectAddon(selected)
+    -- Keep the current selection if still loaded; otherwise use the first
+    -- loaded supported addon, or a genuine empty state.
+    if not isLoaded(selected) then
+        selected = nil
+        for _, name in ipairs(names) do
+            if isLoaded(name) then selected = name; break end
+        end
+    end
+    controls.selectAddon(selected, L("Keine RP-AddOns geladen", "No RP addons loaded", "Aucune extension RP chargée"))
+    if selected then UIDropDownMenu_EnableDropDown(controls.addonFrame)
+    else UIDropDownMenu_DisableDropDown(controls.addonFrame) end
     local a=current()
-    controls.status:SetText(a and (L("Aktiv: ", "Active: ", "Actif : ") .. selected .. L(" | gespeicherte Charaktereinstellungen", " | saved character settings", " | réglages du personnage")) or (selected .. L(" ist nicht geladen / nicht bereit", " is not loaded / not ready", " non chargé / non prêt")))
+    controls.status:SetText(a and (L("Aktiv: ", "Active: ", "Actif : ") .. selected .. L(" | gespeicherte Charaktereinstellungen", " | saved character settings", " | réglages du personnage"))
+        or (selected and (selected .. L(" ist noch nicht bereit", " is not ready yet", " n’est pas encore prête"))
+            or L("Kein unterstütztes RP-AddOn geladen.", "No supported RP addon loaded.", "Aucune extension RP compatible chargée.")))
     local present=a~=nil
     local d=present and a.db or {}
     controls.output:SetChecked(present and (tonumber(d.textChance) or 0)>0)
@@ -351,7 +385,7 @@ refresh=function()
     controls.ambientCombat:SetEnabled(ambientAvailable)
     controls.ambientChance:SetText(ambientAvailable and (L("Ambient-Chance: ", "Ambient chance: ", "Chance ambiante : ")..tostring(d.ambientChance).." %") or L("Ambient-Chance: --", "Ambient chance: --", "Chance ambiante : --"))
     controls.ambientInterval:SetText(ambientAvailable and (L("Intervall: ", "Interval: ", "Intervalle : ")..tostring(d.ambientMinInterval)..L(" bis ", " to ", " à ")..tostring(d.ambientMaxInterval)..L(" Sekunden", " seconds", " secondes")) or L("Intervall: --", "Interval: --", "Intervalle : --"))
-    for _, b in ipairs({controls.minDown,controls.minUp,controls.maxDown,controls.maxUp}) do b:SetEnabled(ambientAvailable) end
+    for _, b in ipairs({controls.minDown,controls.minUp,controls.maxDown,controls.maxUp,controls.ambientMinus,controls.ambientPlus,controls.ambientTest}) do b:SetEnabled(ambientAvailable) end
     local mage = present and selected~="RPChatMod" and type(d.racialTextChance)=="number"
     controls.mageRaceValue:SetText(mage and (tostring(d.racialTextChance).." %") or "--")
     controls.mageRaceMinus:SetEnabled(mage)
@@ -381,6 +415,14 @@ refresh=function()
     showTab(activeTab)
     -- Disable protected choices when the chosen addon is unavailable.
     controls.output:SetEnabled(present)
+    controls.chanceMinus:SetEnabled(present)
+    controls.chancePlus:SetEnabled(present)
+    local setDropdownEnabled = present and UIDropDownMenu_EnableDropDown or UIDropDownMenu_DisableDropDown
+    setDropdownEnabled(controls.langFrame)
+    setDropdownEnabled(controls.channelFrame)
+    if rc then UIDropDownMenu_EnableDropDown(controls.raceFrame)
+    else UIDropDownMenu_DisableDropDown(controls.raceFrame) end
+    controls.statusButton:SetEnabled(rc)
     controls.group:SetEnabled(rc)
     controls.native:SetEnabled(rc)
 end
@@ -392,4 +434,19 @@ SlashCmdList["RPCONTROLCENTER"]=function(message)
 end
 local events=CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
-events:SetScript("OnEvent",function() db();addon.Console.Login() end)
+events:RegisterEvent("ADDON_LOADED")
+events:SetScript("OnEvent",function(_, event, loadedName)
+    if event == "PLAYER_LOGIN" then
+        db();addon.Console.Login()
+    elseif event == "ADDON_LOADED" then
+        -- Ignore unrelated addons; the dropdown only manages the RP suite.
+        for _, name in ipairs(names) do
+            if loadedName == name then
+                if main and main:IsShown() then refresh() end
+                return
+            end
+        end
+        return
+    end
+    if main and main:IsShown() then refresh() end
+end)

@@ -1,6 +1,17 @@
 # Changelog
 
-## Aktueller Quellstand: 0.3.5 (unveröffentlicht)
+## Aktueller Quellstand: 0.3.6 (unveröffentlicht)
+
+Die AddOn-Auswahl zeigt nur tatsächlich geladene, unterstützte RP-AddOns
+(anhand der WoW-Lade-API, nicht der Installation oder Charakterklasse).
+Die Auswahl bleibt beim Aktualisieren erhalten, solange ihr AddOn geladen ist;
+sonst wird das erste geladene AddOn gewählt. Ohne geladene RP-AddOns bleibt
+die Auswahl leer und deaktiviert. Nachladen und erneutes Öffnen aktualisieren
+die Auswahl. Geladene, aber noch nicht bereite AddOns bleiben sichtbar, ihre
+Einstellungen sind gesperrt. Keine Änderungen an SavedVariables oder Chatversand.
+Ingame-Abnahme offen.
+
+## Historischer Quellstand: 0.3.5 (unveröffentlicht)
 
 Im Tab **Allgemein**: persönliche Textpriorität pro ausgewähltem AddOn und Charakter.
 0 % = nur Standard, 100 % = persönliche Texte bevorzugen (Standardwert), ±5
